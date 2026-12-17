@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DZ LIFE RP — Demo</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17221d;font-family:system-ui,Arial;color:white;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+.pill{background:#101a18dd;border:1px solid #ffffff30;border-radius:14px;padding:8px 12px;font-weight:700;font-size:13px}
+#hint{position:fixed;top:58px;left:12px;background:#101a18cc;padding:7px 10px;border-radius:10px;font-size:12px}
+#controls{position:fixed;bottom:22px;left:0;right:0;display:flex;justify-content:space-between;padding:0 22px;align-items:end}
+.cluster{display:flex;gap:12px}
+button{width:68px;height:68px;border:1px solid #ffffff55;border-radius:50%;background:#101a18cc;color:white;font-size:25px;font-weight:800;box-shadow:0 4px 14px #0006;touch-action:none}
+button:active{background:#247d65}
+#gas{width:76px;height:76px;background:#176d4d}
+#brake{background:#823c38}
+#banner{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#07100de8;padding:24px;text-align:center}
+.panel{max-width:420px;background:#14221d;border:1px solid #ffffff30;border-radius:22px;padding:24px;box-shadow:0 20px 60px #0008}
+.panel h1{margin:0 0 6px;color:#65e0ad;letter-spacing:1px}.panel p{line-height:1.5;color:#d3e2dc}
+#start{border-radius:12px;width:auto;height:auto;padding:12px 24px;font-size:16px;background:#167c58}
+small{color:#a8b9b2}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="pill">🇩🇿 DZ LIFE RP</div><div class="pill" id="speed">0 km/h</div></div>
+<div id="hint">Demo تجريبية • مدينة مصغّرة</div>
+<div id="controls">
+ <div class="cluster"><button id="left">◀</button><button id="right">▶</button></div>
+ <div class="cluster"><button id="brake">■</button><button id="gas">▲</button></div>
+</div>
+<div id="banner"><div class="panel">
+<h1>DZ LIFE RP</h1><small>ALGERIA • OPEN WORLD CONCEPT</small>
+<p>نسخة ويب تجريبية صغيرة: جرّب قيادة السيارة في مدينة مصغّرة. هذه ليست بعد النسخة ثلاثية الأبعاد أو الأونلاين.</p>
+<button id="start">ابدأ اللعب</button>
+<p><small>استعمل أزرار الشاشة أو الأسهم على لوحة المفاتيح.</small></p>
+</div></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+let W,H,dpr,started=false,car={x:0,y:0,a:-Math.PI/2,v:0},keys={};
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function hold(id,k){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>keys[k]=false))}
+hold('left','left');hold('right','right');hold('gas','gas');hold('brake','brake');
+addEventListener('keydown',e=>{keys[e.key==='ArrowLeft'?'left':e.key==='ArrowRight'?'right':e.key==='ArrowUp'?'gas':e.key==='ArrowDown'?'brake':e.key]=true});
+addEventListener('keyup',e=>{keys[e.key==='ArrowLeft'?'left':e.key==='ArrowRight'?'right':e.key==='ArrowUp'?'gas':e.key==='ArrowDown'?'brake':e.key]=false});
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('banner').style.display='none'};
+const blocks=[];for(let y=-1200;y<1400;y+=300)for(let x=-1200;x<1400;x+=300)blocks.push({x:x+35,y:y+35,w:190,h:190});
+function road(x,y){ctx.fillStyle='#343b3b';ctx.fillRect(x,y,300,300);ctx.fillStyle='#b9b7a2';ctx.fillRect(x+8,y+8,284,284);ctx.fillStyle='#333b3c';ctx.fillRect(x+18,y+18,264,264);ctx.fillStyle='#d9c98a';ctx.fillRect(x+146,y+18,3,264);ctx.fillRect(x+18,y+146,264,3)}
+function draw(){
+ ctx.clearRect(0,0,W,H);let steer=(keys.right?1:0)-(keys.left?1:0);
+ if(started){if(keys.gas)car.v=Math.min(car.v+.12,5.5);else car.v*=.985;if(keys.brake)car.v*=.92;if(Math.abs(car.v)>.08)car.a+=steer*.045*Math.sign(car.v);car.x+=Math.cos(car.a)*car.v;car.y+=Math.sin(car.a)*car.v}
+ let camX=car.x-W/2,camY=car.y-H/2;
+ ctx.save();ctx.translate(-camX,-camY);
+ ctx.fillStyle='#71836d';ctx.fillRect(car.x-W,car.y-H,W*2,H*2);
+ for(let y=-1800;y<1800;y+=300)for(let x=-1800;x<1800;x+=300)road(x,y);
+ for(const b of blocks){ctx.fillStyle='#c6b69a';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#9c8a70';ctx.fillRect(b.x+12,b.y+12,b.w-24,b.h-24);ctx.fillStyle='#5c7864';for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(b.x+28+i*42,b.y+25,8,0,7);ctx.fill()}}
+ // decorative roundabout
+ ctx.fillStyle='#4d5550';ctx.beginPath();ctx.arc(0,0,62,0,7);ctx.fill();ctx.fillStyle='#4e805b';ctx.beginPath();ctx.arc(0,0,35,0,7);ctx.fill();
+ // car
+ ctx.translate(car.x,car.y);ctx.rotate(car.a);
+ ctx.fillStyle='#101719';ctx.fillRect(-19,-11,40,23);ctx.fillStyle='#e5e9e8';ctx.fillRect(-13,-9,22,18);ctx.fillStyle='#48c69a';ctx.fillRect(7,-8,7,16);ctx.fillStyle='#fff5bd';ctx.fillRect(17,-8,3,5);ctx.fillRect(17,4,3,5);
+ ctx.restore();
+ document.getElementById('speed').textContent=Math.round(Math.abs(car.v)*18)+' km/h';
+ requestAnimationFrame(draw)
+}
+draw();
+</script>
+</body></html>
